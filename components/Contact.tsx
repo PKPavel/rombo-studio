@@ -252,6 +252,7 @@ export default function Contact() {
           <div className="footer-bot">
             <span>© ROMBO, 2016—2026 · Все права защищены</span>
             <span>Студия авторского дизайна интерьеров</span>
+            <span className="footer-credit">Сайт разработал Павел Петрыкин</span>
           </div>
         </div>
       </footer>
