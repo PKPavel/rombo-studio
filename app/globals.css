@@ -2691,6 +2691,7 @@ body::before {
   color: rgba(244,237,224,.25);
   letter-spacing: .04em;
 }
+.footer-credit { opacity: .8; font-style: italic; }
 @media (max-width: 800px) {
   .footer-grid { grid-template-columns: 1fr 1fr !important; }
   .footer-brand { grid-column: span 2; }
