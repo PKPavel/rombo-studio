@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import { jsonLd } from '../../lib/json-ld'
 import AnalyticsConsent from '../../components/AnalyticsConsent'
+import { RevealObserver } from '../../components/ScrollSpyCursor'
 import './globals.css'
 
 const fraunces = localFont({
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
+        <RevealObserver />
         <AnalyticsConsent />
       </body>
     </html>

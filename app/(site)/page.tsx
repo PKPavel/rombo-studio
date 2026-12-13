@@ -13,7 +13,7 @@ import Testimonials from '../../components/Testimonials'
 import Blog from '../../components/Blog'
 import FAQ from '../../components/FAQ'
 import Contact from '../../components/Contact'
-import { ScrollSpy, CustomCursor, FloatingBar, RevealObserver } from '../../components/ScrollSpyCursor'
+import { ScrollSpy, CustomCursor, FloatingBar } from '../../components/ScrollSpyCursor'
 import { ScrollTopButton } from '../../components/ScrollTopButton'
 import { getHomeProjects, preloadHomeContent } from '../../lib/cms'
 
@@ -45,7 +45,6 @@ export default async function Home() {
       </main>
       <FloatingBar />
       <ScrollTopButton />
-      <RevealObserver />
     </>
   )
 }
