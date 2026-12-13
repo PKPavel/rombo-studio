@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect } from 'react'
+import { useCallback, useRef, useState, useEffect } from 'react'
 
 const STAGES = [
   {
@@ -40,26 +40,30 @@ const ICONS: Record<string, React.ReactNode> = {
 
 function StageTimeline({ steps }: { steps: typeof STAGES[0]['steps'] }) {
   const trackRef = useRef<HTMLDivElement>(null)
-  const [canLeft,  setCanLeft]  = useState(false)
-  const [canRight, setCanRight] = useState(true)
   const needsScroll = steps.length > 4
+  const [canLeft,  setCanLeft]  = useState(false)
+  const [canRight, setCanRight] = useState(needsScroll)
 
-  const check = () => {
+  const check = useCallback(() => {
     const el = trackRef.current
     if (!el) return
     setCanLeft(el.scrollLeft > 8)
     setCanRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 8)
-  }
+  }, [])
 
   useEffect(() => {
-    if (!needsScroll) { setCanRight(false); return }
+    if (!needsScroll) return
     const el = trackRef.current
     if (!el) return
-    check()
+    const frame = requestAnimationFrame(check)
     el.addEventListener('scroll', check, { passive: true })
     window.addEventListener('resize', check)
-    return () => { el.removeEventListener('scroll', check); window.removeEventListener('resize', check) }
-  }, [needsScroll])
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+  }, [needsScroll, check])
 
   const scroll = (d: number) => trackRef.current?.scrollBy({ left: d * 300, behavior: 'smooth' })
 

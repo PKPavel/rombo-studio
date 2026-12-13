@@ -1,18 +1,8 @@
 import Image from 'next/image'
-import { client } from '../sanity.client'
+import { getTeamMembers } from '../lib/cms'
+import type { TeamMemberView as TeamMember } from '../lib/content'
 
-// ─── Team — секция «Наша команда» ────────────────────────────────────────────
-// Источник данных — Sanity (документы «Команда»). Пока команда не заведена в
-// Studio, секция показывает запасной (захардкоженный) состав ниже.
-
-interface TeamMember {
-  name: string
-  role: string
-  photo?: string  // URL (Sanity CDN) или путь к локальному файлу
-  pos?: string    // object-position CSS
-}
-
-// Запасной состав — используется, если в Sanity ещё нет участников
+// Запасной состав — используется, если в CMS ещё нет участников
 const FALLBACK_TEAM: TeamMember[] = [
   { name: 'Александра', role: 'Руководитель студии, дизайнер',  photo: '/images/alexandra.png',        pos: 'center 15%' },
   { name: 'Любовь',     role: 'Дизайнер интерьеров',            photo: '/images/team/lyubov.png',      pos: 'center 10%' },
@@ -22,12 +12,6 @@ const FALLBACK_TEAM: TeamMember[] = [
   { name: 'Анастасия',  role: '3D-визуализатор',                photo: '/images/team/anastasia2.png',  pos: 'center 15%' },
   { name: 'Василий',    role: '3D-визуализатор',                photo: '/images/team/vasiliy.png',     pos: 'center 20%' },
 ]
-
-const TEAM_QUERY = `*[_type == "teamMember" && !disabled] | order(order asc) {
-  name, role, objectPosition,
-  "photo": photo.asset->url,
-  "hotspot": photo.hotspot
-}`
 
 function PersonPlaceholder() {
   return (
@@ -42,23 +26,8 @@ function PersonPlaceholder() {
 }
 
 export default async function Team() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const fromCms: any[] = await client.fetch(TEAM_QUERY).catch(() => [])
-  const team: TeamMember[] = fromCms.length > 0
-    ? fromCms.map(m => {
-        // Приоритет: ручной objectPosition → Sanity hotspot (клик по лицу в Studio) → центрирование с упором в верх кадра
-        const hotspot = m.hotspot
-        const fromHotspot = hotspot
-          ? `${(hotspot.x * 100).toFixed(1)}% ${(hotspot.y * 100).toFixed(1)}%`
-          : undefined
-        return {
-          name: m.name,
-          role: m.role,
-          photo: m.photo || undefined,
-          pos: m.objectPosition || fromHotspot || 'center 30%',
-        }
-      })
-    : FALLBACK_TEAM
+  const fromCms = await getTeamMembers()
+  const team = fromCms.length > 0 ? fromCms : FALLBACK_TEAM
 
   return (
     <section id="team" className="team">

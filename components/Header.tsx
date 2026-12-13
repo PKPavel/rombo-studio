@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 
 function RomboLogo() {
   return (
@@ -47,29 +48,30 @@ export default function Header() {
   return (
     <>
       <header className={`header${scrolled ? ' scrolled' : ''}`}>
-        <a href="/#hero" className="logo" aria-label="ROMBO — на главную">
+        <Link href="/#hero" className="logo" aria-label="ROMBO — на главную">
           <RomboLogo />
-        </a>
-        <nav className="nav">
+        </Link>
+        <nav className="nav" aria-label="Основная навигация">
           {NAV.map(item => (
-            <a key={item.href} href={item.href}>{item.label}</a>
+            <Link key={item.href} href={item.href}>{item.label}</Link>
           ))}
         </nav>
-        <a href="/#contact" className="header-cta">Оставить заявку</a>
+        <Link href="/#contact" className="header-cta">Оставить заявку</Link>
         <button
           className={`burger${menuOpen ? ' active' : ''}`}
           aria-label="Меню"
+          aria-expanded={menuOpen}
           onClick={() => setMenuOpen(v => !v)}
         >
           <span /><span /><span />
         </button>
       </header>
 
-      <nav className={`mobile-nav${menuOpen ? ' open' : ''}`}>
+      <nav className={`mobile-nav${menuOpen ? ' open' : ''}`} aria-label="Мобильная навигация">
         {NAV.map(item => (
-          <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+          <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
             {item.label}
-          </a>
+          </Link>
         ))}
         <div className="mobile-nav-bot">
           <a href="tel:+79045581631">+7 (904) 558-16-31</a>

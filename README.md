@@ -1,45 +1,90 @@
 # ROMBO — сайт студии дизайна интерьеров
 
-Лендинг и блог студии авторского дизайна интерьеров ROMBO (Санкт-Петербург).
-Next.js 16 (App Router) + Sanity CMS, заявки уходят в Telegram.
+Лендинг, проекты и блог ROMBO (Санкт-Петербург). Next.js 16 + Payload CMS + PostgreSQL. Заявки отправляются в Telegram; публикация контента выполняется через `/studio`.
 
 ## Стек
 
-- **Next.js 16** (App Router, ISR `revalidate = 3600`)
-- **React 19**
-- **Sanity** — CMS для проектов и статей блога (студия на `/studio`)
-- **Tailwind CSS 4**
+- Next.js 16 (App Router), React 19, TypeScript strict
+- Payload CMS 3.91 с админкой на `/studio` и REST API на `/api/payload`
+- PostgreSQL с явными миграциями (`push: false`)
+- Timeweb S3 для медиа в production, локальная папка `media/` в разработке
+- Caddy + Docker standalone для production на Timeweb Cloud в РФ
+- Яндекс.Метрика только после согласия, Вебвизор отключён
 
-## Запуск
+## Требования
 
-```bash
-npm install
-npm run dev
-```
-
-Откройте [http://localhost:3000](http://localhost:3000).
+- Node.js 24.22.3+
+- npm
+- Docker для PostgreSQL и production-проверки
 
 ## Переменные окружения
 
+Скопируйте `.env.example` в `.env.local` и заполните значения. Секреты не коммитятся.
+
+Обязательные в production: `PAYLOAD_SECRET`, `DATABASE_URL`, `POSTGRES_PASSWORD`, `NEXT_PUBLIC_SITE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` и настройки S3.
+
+## Локальный запуск
+
+```bash
+npm ci
+npm run dev
 ```
-NEXT_PUBLIC_SANITY_PROJECT_ID   # id проекта Sanity
-NEXT_PUBLIC_SANITY_DATASET      # обычно production
-NEXT_PUBLIC_SANITY_API_VERSION  # напр. 2024-01-01
-SANITY_REVALIDATE_SECRET        # секрет для вебхука /api/revalidate
-TELEGRAM_BOT_TOKEN              # токен бота для отправки заявок
-TELEGRAM_CHAT_ID               # id чата, куда падают заявки
+
+Для работы CMS нужен PostgreSQL. Можно использовать Docker Compose:
+
+```bash
+docker compose up -d db
+docker compose run --rm migrate
+npm run dev
 ```
 
-## Структура
+Откройте `http://localhost:3000`. При первом входе в `/studio` создайте администратора.
 
-- `app/` — страницы, API-роуты (`contact`, `revalidate`, `img-proxy`), Sanity Studio
-- `components/` — секции лендинга и интерактивные клиентские компоненты
-- `schemas/` — схемы документов Sanity (`project`, `post`)
-- `sanity.client.ts` — клиент и GROQ-запросы
+## Миграция из Sanity
 
-## Скрипты
+Сухая проверка публичного dataset:
 
-- `npm run dev` — дев-сервер
-- `npm run build` — продакшн-сборка
-- `npm run start` — запуск собранного приложения
-- `npm run lint` — ESLint
+```bash
+npm run migrate:sanity
+```
+
+Экспорт документов и оригиналов с SHA-256 в gitignored `migration/`:
+
+```bash
+npm run migrate:sanity -- --export
+```
+
+После просмотра SQL в `migrations/`, резервной копии и применения миграции:
+
+```bash
+MIGRATE_CONFIRM=yes npm run migrate:sanity -- --import
+```
+
+Повторный импорт не должен создавать дубликаты: используются slug и `legacyId`.
+
+## Проверки
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm audit --omit=dev
+```
+
+Дополнительные команды:
+
+```bash
+npm run payload -- generate:types
+npm run payload -- generate:importmap
+npm run payload -- migrate:create <name>
+npm run payload -- migrate
+npm run build:docker
+```
+
+`build:docker` выполняет compile-этап без обращения к БД. Полная `npm run build` проверяется с доступной staging-БД.
+
+## Production
+
+`Dockerfile` содержит target `migrator` для миграций и `runner` для standalone-приложения. `docker-compose.yml` поднимает PostgreSQL, миграцию, приложение и Caddy. Секреты передаются только через окружение сервера.
+
+Перед переключением DNS необходимо: применить миграцию на staging, импортировать контент, проверить страницы и CMS, отправить тестовую заявку с разрешения владельца, проверить backup/restore и внешние сетевые запросы.
