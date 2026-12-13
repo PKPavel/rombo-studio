@@ -135,12 +135,13 @@ function Calculator() {
 
           {/* Площадь */}
           <div className="calc-row">
-            <label className="calc-label">Площадь объекта</label>
+            <label className="calc-label" htmlFor="calc-area">Площадь объекта</label>
             <div className="calc-area-display">
               <span className="calc-area-num">{area}</span>
               <span className="calc-area-unit">&nbsp;м²</span>
             </div>
             <input
+              id="calc-area"
               type="range" min={40} max={500} step={5} value={area}
               className="calc-slider"
               onChange={e => setArea(Number(e.target.value))}

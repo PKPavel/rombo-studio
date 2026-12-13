@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import type { SanityProject } from './Archive'
+import type { ProjectSummary } from '../lib/content'
 
-type ProjectWithImage = SanityProject & { coverUrl: string | null }
+type ProjectWithImage = ProjectSummary
 type Category = 'all' | 'Квартира' | 'Загородный дом' | 'Коммерческий'
 
 const CAT_LABELS: { value: Category; label: string }[] = [
@@ -27,7 +27,7 @@ function PlaceholderImg() {
   )
 }
 
-export default function ArchiveClient({ projects }: { projects: ProjectWithImage[] }) {
+export default function ArchiveClient({ projects, isPage = false }: { projects: ProjectWithImage[]; isPage?: boolean }) {
   const [cat, setCat] = useState<Category>('all')
 
   const filtered = projects.filter(p => cat === 'all' || p.cat === cat)
@@ -38,7 +38,7 @@ export default function ArchiveClient({ projects }: { projects: ProjectWithImage
 
         <div className="arch-header reveal">
           <span className="eyebrow">03 — Все проекты</span>
-          <h2 className="h-section">Архив работ</h2>
+          {isPage ? <h1 className="h-section">Архив работ</h1> : <h2 className="h-section">Архив работ</h2>}
         </div>
 
         {/* Фильтры */}
@@ -68,7 +68,7 @@ export default function ArchiveClient({ projects }: { projects: ProjectWithImage
         {projects.length === 0 && (
           <p className="archive-empty">
             Добавьте проекты в{' '}
-            <a href="/studio" style={{ color: 'var(--accent)' }}>Sanity Studio</a>.
+            <Link href="/studio" style={{ color: 'var(--accent)' }}>студии</Link>.
           </p>
         )}
 

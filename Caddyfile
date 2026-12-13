@@ -1,0 +1,7 @@
+{$SITE_ADDRESS} {
+	import Caddyfile.common
+}
+
+{$CANONICAL_ADDRESS} {
+	redir https://{$SITE_ADDRESS}{uri} permanent
+}

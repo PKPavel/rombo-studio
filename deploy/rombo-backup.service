@@ -1,0 +1,17 @@
+[Unit]
+Description=ROMBO PostgreSQL and media backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/rombo-staging/app
+Environment=PROJECT_DIR=/opt/rombo-staging/app
+Environment=BACKUP_DIR=/opt/rombo-staging/backups
+Environment=MEDIA_DIR=/opt/rombo-staging/media
+Environment=RETENTION_DAYS=30
+ExecStart=/usr/bin/bash /opt/rombo-staging/app/scripts/backup.sh
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

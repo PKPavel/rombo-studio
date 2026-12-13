@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 function formatPhone(input: string): string {
   const digits = input.replace(/\D/g, '').replace(/^[78]/, '').slice(0, 10)
@@ -14,25 +16,26 @@ function formatPhone(input: string): string {
 }
 
 function ContactSuccess() {
+  const router = useRouter()
   const [count, setCount] = React.useState(5)
   React.useEffect(() => {
     const t = setInterval(() => setCount(n => {
-      if (n <= 1) { clearInterval(t); window.location.href = '/thank-you' }
+      if (n <= 1) { clearInterval(t); router.replace('/thank-you') }
       return n - 1
     }), 1000)
     return () => clearInterval(t)
-  }, [])
+  }, [router])
   return (
-    <div className="contact-success reveal">
-      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+    <div className="contact-success reveal" role="status">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="23" stroke="var(--accent)" strokeWidth="1.5"/>
         <path d="M14 24l8 8 12-16" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
       <h3>Заявка отправлена!</h3>
-      <p>Перезвоним в течение часа в рабочее время.<br/>Возвращаемся на главную через <strong>{count}</strong>с.</p>
-      <a href="/" style={{ fontFamily: 'var(--sans)', fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--ink)', opacity: .5, textDecoration: 'none' }}>
+      <p>Перезвоним в течение часа в рабочее время.<br/>Открываем страницу подтверждения через <strong>{count}</strong> с.</p>
+      <Link href="/thank-you" style={{ fontFamily: 'var(--sans)', fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--ink)', opacity: .5, textDecoration: 'none' }}>
         Перейти сейчас →
-      </a>
+      </Link>
     </div>
   )
 }
@@ -42,6 +45,9 @@ export default function Contact() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const errorRef = useRef<HTMLParagraphElement>(null)
+
+  React.useEffect(() => { if (error) errorRef.current?.focus() }, [error])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -54,9 +60,11 @@ export default function Contact() {
       type:    (form.elements.namedItem('type')    as HTMLSelectElement).value,
       message: (form.elements.namedItem('message') as HTMLTextAreaElement).value.trim(),
       company: (form.elements.namedItem('company') as HTMLInputElement).value,
+      consent: (form.elements.namedItem('consent') as HTMLInputElement).checked,
     }
     if (!data.name) { setError('Введите ваше имя'); return }
     if (!data.phone || data.phone.replace(/\D/g, '').length < 10) { setError('Введите корректный номер телефона'); return }
+    if (!data.consent) { setError('Подтвердите согласие на обработку данных и передачу в Telegram'); return }
 
     setLoading(true)
     try {
@@ -135,39 +143,59 @@ export default function Contact() {
             {sent ? (
               <ContactSuccess />
             ) : (
-              <form className="form reveal delay-1" onSubmit={handleSubmit} ref={formRef}>
-                <h3>Оставить заявку</h3>
-                {/* Honeypot — скрыто от людей, ловит ботов */}
+              <form
+                className="form reveal delay-1"
+                method="POST"
+                action="/api/contact"
+                aria-labelledby="contact-form-title"
+                onSubmit={handleSubmit}
+                ref={formRef}
+              >
+                <h3 id="contact-form-title">Оставить заявку</h3>
                 <input
                   type="text"
                   name="company"
+                  aria-label="Оставьте это поле пустым"
                   tabIndex={-1}
                   autoComplete="off"
                   aria-hidden="true"
                   style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }}
                 />
                 <div className="form-row">
-                  <label>Имя</label>
-                  <input type="text" name="name" required placeholder="Как к вам обращаться" />
+                  <label htmlFor="contact-name">Имя</label>
+                  <input id="contact-name" type="text" name="name" required maxLength={100} autoComplete="name" placeholder="Как к вам обращаться" />
                 </div>
                 <div className="form-row">
-                  <label>Телефон</label>
+                  <label htmlFor="contact-phone">Телефон</label>
                   <input
+                    id="contact-phone"
                     type="tel"
                     name="phone"
                     required
+                    maxLength={18}
+                    autoComplete="tel"
                     placeholder="+7 (___) ___-__-__"
                     inputMode="tel"
                     onInput={(e) => { e.currentTarget.value = formatPhone(e.currentTarget.value) }}
                   />
                 </div>
                 <div className="form-row">
-                  <label>Почта <span>— по желанию</span></label>
-                  <input type="email" name="email" placeholder="вы@пример.рф" />
+                  <label htmlFor="contact-email">Почта <span>— по желанию</span></label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    name="email"
+                    maxLength={254}
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder="вы@пример.рф"
+                  />
                 </div>
                 <div className="form-row">
-                  <label>Тип проекта</label>
-                  <select name="type">
+                  <label htmlFor="contact-type">Тип проекта</label>
+                  <select id="contact-type" name="type">
                     <option>Квартира</option>
                     <option>Загородный дом</option>
                     <option>Коммерческое помещение</option>
@@ -176,18 +204,28 @@ export default function Contact() {
                   </select>
                 </div>
                 <div className="form-row">
-                  <label>Кратко о задаче</label>
-                  <textarea name="message" placeholder="Площадь, сроки, пожелания..." rows={4} />
+                  <label htmlFor="contact-message">Кратко о задаче</label>
+                  <textarea id="contact-message" name="message" maxLength={2000} placeholder="Площадь, сроки, пожелания..." rows={4} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, margin: '16px 0' }}>
+                  <input
+                    id="contact-consent"
+                    type="checkbox"
+                    name="consent"
+                    value="true"
+                    required
+                    style={{ width: 20, height: 20, minWidth: 20, marginTop: 2, accentColor: 'var(--accent)' }}
+                  />
+                  <label htmlFor="contact-consent" className="form-policy" style={{ margin: 0 }}>
+                    Я соглашаюсь на обработку персональных данных и передачу их в Telegram для ответа на заявку, в соответствии с <Link href="/privacy">политикой обработки персональных данных</Link>.
+                  </label>
                 </div>
                 {error && (
-                  <p style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 8 }}>{error}</p>
+                  <p id="contact-form-error" role="alert" tabIndex={-1} ref={errorRef} style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 8 }}>{error}</p>
                 )}
                 <button type="submit" className="btn btn-primary" disabled={loading}>
                   {loading ? 'Отправка...' : 'Отправить'}
                 </button>
-                <p className="form-policy">
-                  Нажимая «Отправить», вы соглашаетесь с политикой обработки персональных данных.
-                </p>
               </form>
             )}
           </div>
@@ -199,7 +237,7 @@ export default function Contact() {
         <div className="container">
           <div className="footer-grid">
             <div className="footer-brand">
-              <a href="/#hero" className="logo logo-footer" aria-label="ROMBO">
+              <Link href="/#hero" className="logo logo-footer" aria-label="ROMBO">
                 <svg className="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="90 418 883 244" fill="currentColor">
                   <g><g>
                     <path d="M466.81,528.75h-20.58c-3.27,0-5.93,2.65-5.93,5.93v22.54h-19.54v-94.26c0-1.89,1.53-3.42,3.42-3.42h46.81c20.93,0,38.24,13.82,38.24,34.61,0,13.67-8.93,25.12-21.07,30.84l24.56,32.23h-24.28l-21.63-28.47Zm4.19-51.21h-24.77c-3.27,0-5.93,2.65-5.93,5.93v27h30.7c10.75,0,18.7-7.12,18.7-16.33s-7.81-16.61-18.7-16.61Z"/>
@@ -213,28 +251,28 @@ export default function Contact() {
                     <path d="M323.81,507.09l-38.7,30.88-38.68-30.88-30.36-24.24c-5.29-4.23-12.81-4.23-18.1,0l-30.36,24.24-38.7,30.88-38.7,30.9v-54.8c0-4.41,2.01-8.58,5.45-11.33l102.3-81.67c5.29-4.23,12.8-4.22,18.1,0l107.73,86.03Z"/>
                   </g>
                 </svg>
-              </a>
+              </Link>
               <p>Студия интерьерного дизайна в Санкт-Петербурге. Авторские проекты под ключ для жилых и коммерческих пространств с 2016 года.</p>
             </div>
 
             <div className="footer-col">
               <h4>Студия</h4>
               <ul>
-                <li><a href="/#founder">О студии</a></li>
-                <li><a href="/#projects">Проекты</a></li>
-                <li><a href="/#archive">Архив работ</a></li>
-                <li><a href="/blog">Журнал</a></li>
+                <li><Link href="/#founder">О студии</Link></li>
+                <li><Link href="/projects">Проекты</Link></li>
+                <li><Link href="/projects">Архив работ</Link></li>
+                <li><Link href="/blog">Журнал</Link></li>
               </ul>
             </div>
 
             <div className="footer-col">
               <h4>Услуги</h4>
               <ul>
-                <li><a href="/#services">Дизайн-проект</a></li>
-                <li><a href="/#services">3D-визуализация</a></li>
-                <li><a href="/#services">Рабочие чертежи</a></li>
-                <li><a href="/#services">Комплектация</a></li>
-                <li><a href="/#services">Авторский надзор</a></li>
+                <li><Link href="/#services">Дизайн-проект</Link></li>
+                <li><Link href="/#services">3D-визуализация</Link></li>
+                <li><Link href="/#services">Рабочие чертежи</Link></li>
+                <li><Link href="/#services">Комплектация</Link></li>
+                <li><Link href="/#services">Авторский надзор</Link></li>
               </ul>
             </div>
 

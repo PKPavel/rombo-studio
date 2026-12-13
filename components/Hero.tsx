@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 
 interface HeroSlide {
   id: number
@@ -16,7 +17,7 @@ const DEFAULT_SLIDES: HeroSlide[] = [
   { id: 3, title: 'От концепции\nдо авторского\nнадзора\nпод ключ', sub: '70+ реализованных проектов', coverUrl: null },
 ]
 
-export default function Hero({ projects }: { projects?: { coverUrl: string | null; title: string; city?: string }[] }) {
+export default function Hero({ projects }: { projects?: { coverUrl: string | null; title: string; city?: string | null }[] }) {
   const slides: HeroSlide[] = (projects && projects.length > 0)
     ? projects.slice(0, 3).map((p, i) => ({
         id: i + 1,
@@ -35,13 +36,13 @@ export default function Hero({ projects }: { projects?: { coverUrl: string | nul
   const [paused, setPaused] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const goTo = (idx: number) => {
+  const goTo = useCallback((idx: number) => {
     if (animating || idx === current) return
     setPrev(current)
     setAnimating(true)
     setCurrent(idx)
     setTimeout(() => { setPrev(null); setAnimating(false) }, 800)
-  }
+  }, [animating, current])
 
   useEffect(() => {
     // Уважаем системную настройку «уменьшить движение» — не крутим автокарусель
@@ -50,7 +51,7 @@ export default function Hero({ projects }: { projects?: { coverUrl: string | nul
     if (paused) return
     timerRef.current = setTimeout(() => goTo((current + 1) % slides.length), 5000)
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
-  }, [current, animating, paused])
+  }, [current, animating, paused, goTo, slides.length])
 
   return (
     <section
@@ -120,15 +121,15 @@ export default function Hero({ projects }: { projects?: { coverUrl: string | nul
                 {slide.title}
               </h1>
               <div style={{ marginTop: 48, display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center' }}>
-                <a href="/#contact" className="btn" style={{
+                <Link href="/#contact" className="btn" style={{
                   borderColor: 'rgba(244,237,224,0.4)', color: 'var(--on-dark)',
                   opacity: isActive ? 1 : 0,
                   transform: isActive ? 'translateY(0)' : 'translateY(12px)',
                   transition: 'opacity 0.6s ease 0.4s, transform 0.6s ease 0.4s, border-color .2s, background .2s',
                 }}>
                   Обсудить проект
-                </a>
-                <a href="/#archive" style={{
+                </Link>
+                <Link href="/projects" style={{
                   fontFamily: 'var(--sans)', fontSize: 13, color: 'rgba(244,237,224,0.6)',
                   letterSpacing: '0.08em', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6,
                   opacity: isActive ? 1 : 0,
@@ -136,7 +137,7 @@ export default function Hero({ projects }: { projects?: { coverUrl: string | nul
                   transition: 'opacity 0.6s ease 0.5s, transform 0.6s ease 0.5s',
                 }}>
                   Смотреть проекты →
-                </a>
+                </Link>
               </div>
             </div>
           </div>

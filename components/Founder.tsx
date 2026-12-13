@@ -1,22 +1,10 @@
 import Image from 'next/image'
-import { client } from '../sanity.client'
-
-// Берём руководителя из «Команды» — первая запись по полю order
-// (чтобы фото в Founder и в Team было гарантированно одно и то же).
-const FOUNDER_QUERY = `*[_type == "teamMember" && !disabled] | order(order asc) [0] {
-  name,
-  "photo": photo.asset->url,
-  "hotspot": photo.hotspot
-}`
+import { getTeamMembers } from '../lib/cms'
 
 export default async function Founder() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const cmsFounder: any = await client.fetch(FOUNDER_QUERY).catch(() => null)
-  const photoUrl: string = cmsFounder?.photo || '/images/alexandra.png'
-  const hotspot = cmsFounder?.hotspot
-  const objectPosition = hotspot
-    ? `${(hotspot.x * 100).toFixed(1)}% ${(hotspot.y * 100).toFixed(1)}%`
-    : 'center 30%'
+  const [cmsFounder] = await getTeamMembers()
+  const photoUrl = cmsFounder?.photo || '/images/alexandra.png'
+  const objectPosition = cmsFounder?.pos || 'center 30%'
 
   return (
     <section id="founder" className="founder">

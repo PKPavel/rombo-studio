@@ -4,16 +4,7 @@ import { useRef, useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 
-interface SanityProject {
-  slug: string
-  num: string
-  title: string
-  cat: string
-  area: number | null
-  city: string
-  year: number | null
-  coverUrl: string | null
-}
+import type { ProjectSummary } from '../lib/content'
 
 // Базовая скорость в пикселях на кадр (~60fps). Множитель меняет её на лету.
 const BASE_SPEED = 0.6
@@ -21,7 +12,7 @@ const SPEED_OPTIONS = [1, 2, 3] as const
 // Порог в пикселях, за которым считаем, что пользователь тянет, а не кликает
 const DRAG_THRESHOLD = 5
 
-export default function Projects({ projects }: { projects: SanityProject[] }) {
+export default function Projects({ projects }: { projects: ProjectSummary[] }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const posRef   = useRef(0)
   const pausedRef = useRef(false)
@@ -233,7 +224,7 @@ export default function Projects({ projects }: { projects: SanityProject[] }) {
       </div>
 
       <div className="container" style={{ textAlign: 'center', marginTop: 32 }}>
-        <a href="/#archive" className="btn btn-ghost reveal">Смотреть все проекты</a>
+        <Link href="/projects" className="btn btn-ghost reveal">Смотреть все проекты</Link>
       </div>
     </section>
   )

@@ -2,16 +2,17 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import NextImage from 'next/image'
+import Link from 'next/link'
 
 interface ProjectData {
   num?: string
   title: string
   slug: string
-  cat?: string
-  area?: number
-  city?: string
-  year?: number
-  description?: string
+  cat?: string | null
+  area?: number | null
+  city?: string | null
+  year?: number | null
+  description?: string | null
   coverUrl: string | null
   imageUrls: string[]
   palette?: string[]
@@ -60,7 +61,7 @@ function AutoPalette({ imageUrl }: { imageUrl: string }) {
     if (!imageUrl) return
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.src = `/api/img-proxy?url=${encodeURIComponent(imageUrl)}`
+    img.src = imageUrl
 
     img.onload = async () => {
       try {
@@ -97,10 +98,10 @@ function AutoPalette({ imageUrl }: { imageUrl: string }) {
     <>
       <div className="proj-palette-bar">
         {colors.map((c, i) => (
-          <div key={i} className="proj-palette-swatch" style={{ background: c }}
-            onClick={() => copy(c)} title={`${c} — нажмите чтобы скопировать`}>
+          <button key={i} type="button" className="proj-palette-swatch" style={{ background: c }}
+            onClick={() => copy(c)} aria-label={`Скопировать ${c}`} title={`${c} — нажмите чтобы скопировать`}>
             {copied === c && <span className="proj-palette-copied">Скопировано</span>}
-          </div>
+          </button>
         ))}
       </div>
       <p className="proj-palette-hint">Кликните по цвету — HEX скопируется</p>
@@ -111,24 +112,25 @@ function AutoPalette({ imageUrl }: { imageUrl: string }) {
 // ── Lightbox ──────────────────────────────────────────────────────────────
 function Lightbox({ images, index, onClose }: { images: string[]; index: number; onClose: () => void }) {
   const [cur, setCur] = useState(index)
-  // dir: направление последней смены кадра (1 — вперёд, -1 — назад, 0 — открытие без слайда)
   const [dir, setDir] = useState(0)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const touchStartX = useRef<number | null>(null)
-
-  // onClose может менять идентичность между рендерами родителя — держим в ref,
-  // чтобы keydown-эффект не пересоздавался (иначе scroll-lock перезахватится).
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  const pressedOutside = useRef(false)
 
   const go = useCallback((delta: number) => {
     setDir(delta)
     setCur(i => (i + delta + images.length) % images.length)
   }, [images.length])
 
-  // Клавиатура
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [])
+
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current()
       if (e.key === 'ArrowLeft') go(-1)
       if (e.key === 'ArrowRight') go(1)
     }
@@ -136,46 +138,56 @@ function Lightbox({ images, index, onClose }: { images: string[]; index: number;
     return () => window.removeEventListener('keydown', fn)
   }, [go])
 
-  // Блокировка прокрутки фона — отдельный эффект, выполняется ровно раз за открытие
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prevOverflow }
-  }, [])
-
   const onTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX }
   const onTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return
     const dx = e.changedTouches[0].clientX - touchStartX.current
-    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)  // свайп влево → следующий
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
     touchStartX.current = null
   }
 
+  const isOutside = (e: React.PointerEvent<HTMLDialogElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom
+  }
+
   return (
-    <div className="lightbox-overlay" onClick={onClose}>
-      <button className="lightbox-close" onClick={onClose} aria-label="Закрыть">×</button>
-      <button className="lightbox-prev" onClick={e => { e.stopPropagation(); go(-1) }} aria-label="Предыдущее фото">←</button>
+    <dialog
+      ref={dialogRef}
+      className="lightbox-overlay"
+      closedby="any"
+      aria-label="Просмотр фотографий проекта"
+      onClose={onClose}
+      onPointerDown={e => {
+        if (!('closedBy' in HTMLDialogElement.prototype)) pressedOutside.current = isOutside(e)
+      }}
+      onPointerUp={e => {
+        if (!('closedBy' in HTMLDialogElement.prototype) && pressedOutside.current && isOutside(e)) {
+          e.currentTarget.close()
+        }
+        pressedOutside.current = false
+      }}
+    >
+      <button type="button" autoFocus className="lightbox-close" onClick={() => dialogRef.current?.close()} aria-label="Закрыть">×</button>
+      <button type="button" className="lightbox-prev" onClick={() => go(-1)} aria-label="Предыдущее фото">←</button>
       <div
         className="lightbox-img-wrap"
-        onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
         <NextImage
-          // key + анимация: каждый кадр въезжает с нужной стороны
-          // (dir === 0 — первое открытие: без слайда, только fade оверлея)
           key={cur}
           src={images[cur]}
-          alt=""
+          alt={`Фото ${cur + 1} из ${images.length}`}
           fill
           sizes="90vw"
           className={`lightbox-img${dir > 0 ? ' from-right' : dir < 0 ? ' from-left' : ''}`}
           style={{ objectFit: 'contain' }}
         />
       </div>
-      <button className="lightbox-next" onClick={e => { e.stopPropagation(); go(1) }} aria-label="Следующее фото">→</button>
-      <div className="lightbox-counter">{cur + 1} / {images.length}</div>
-    </div>
+      <button type="button" className="lightbox-next" onClick={() => go(1)} aria-label="Следующее фото">→</button>
+      <div className="lightbox-counter" aria-live="polite">{cur + 1} / {images.length}</div>
+    </dialog>
   )
 }
 
@@ -232,7 +244,7 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
   return (
     <>
       <header className="proj-page-header">
-        <a href="/#archive" className="proj-page-back">← Все проекты</a>
+        <Link href="/projects" className="proj-page-back">← Все проекты</Link>
         <div className="proj-page-eyebrow">{project.cat}</div>
         <h1 className="proj-page-title">{project.title}</h1>
         <div className="proj-page-meta">
@@ -270,8 +282,8 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
               <>
                 <div className="proj-palette-bar">
                   {project.palette.map((c, i) => (
-                    <div key={i} className="proj-palette-swatch" style={{ background: c }}
-                      onClick={() => navigator.clipboard?.writeText(c)} title={c} />
+                    <button key={i} type="button" className="proj-palette-swatch" style={{ background: c }}
+                      onClick={() => navigator.clipboard?.writeText(c)} aria-label={`Скопировать ${c}`} title={c} />
                   ))}
                 </div>
                 <p className="proj-palette-hint">Кликните по цвету — HEX скопируется</p>
@@ -293,7 +305,13 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
           {heroImages.length > 0 && (
             <div className="proj-gallery-hero">
               {heroImages.map((url, i) => (
-                <div key={i} className="proj-gallery-hero-item" onClick={() => setLightboxIdx(i)}>
+                <button
+                  key={i}
+                  type="button"
+                  className="proj-gallery-hero-item"
+                  onClick={() => setLightboxIdx(i)}
+                  aria-label={`Открыть фото ${i + 1} проекта ${project.title}`}
+                >
                   <NextImage
                     src={url}
                     alt={`${project.title} — интерьер, фото ${i + 1}`}
@@ -302,8 +320,8 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
                     sizes="100vw"
                     style={{ objectFit: 'cover' }}
                   />
-                  <div className="proj-gallery-zoom">↗</div>
-                </div>
+                  <span className="proj-gallery-zoom" aria-hidden="true">↗</span>
+                </button>
               ))}
             </div>
           )}
@@ -312,10 +330,12 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
           {magazineItems.length > 0 && (
             <div className="proj-gallery-magazine">
               {magazineItems.map((item, i) => item.type === 'image' ? (
-                <div
+                <button
                   key={i}
+                  type="button"
                   className={`proj-gallery-item ${magClass(item.magPos)}`}
                   onClick={() => setLightboxIdx(item.idx)}
+                  aria-label={`Открыть фото ${item.idx + 1} проекта ${project.title}`}
                 >
                   <NextImage
                     src={item.url}
@@ -324,8 +344,8 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
                     sizes="(max-width: 900px) 100vw, (max-width: 1280px) 50vw, 33vw"
                     style={{ objectFit: 'cover' }}
                   />
-                  <div className="proj-gallery-zoom">↗</div>
-                </div>
+                  <span className="proj-gallery-zoom" aria-hidden="true">↗</span>
+                </button>
               ) : (
                 <div key={i} className="proj-gallery-note">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -385,7 +405,7 @@ export default function ProjectPage({ project }: { project: ProjectData }) {
         <div className="proj-page-container">
           <h2>Хотите такой же проект?</h2>
           <p>Расскажите о вашей задаче — перезвоним в течение часа.</p>
-          <a href="/#contact" className="btn btn-primary">Обсудить →</a>
+          <Link href="/#contact" className="btn btn-primary">Обсудить →</Link>
         </div>
       </section>
 

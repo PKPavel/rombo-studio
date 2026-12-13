@@ -1,32 +1,8 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { client } from '../sanity.client'
+import { getPosts } from '../lib/cms'
 
 export const revalidate = 60
-
-interface Post {
-  slug: string
-  title: string
-  publishedAt: string | null
-  excerpt: string | null
-  tag: string | null
-  coverUrl: string | null
-  readTime: number | null
-}
-
-async function getPosts(): Promise<Post[]> {
-  return client.fetch(`
-    *[_type == "post"] | order(publishedAt desc) [0...6] {
-      "slug": slug.current,
-      title,
-      publishedAt,
-      excerpt,
-      "tag": coalesce(tag, "Статья"),
-      "coverUrl": coverImage.asset->url,
-      readTime
-    }
-  `).catch(() => [])
-}
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -35,7 +11,7 @@ function formatDate(iso: string | null): string {
 }
 
 export default async function Blog() {
-  const posts = await getPosts()
+  const posts = await getPosts(6)
   const hasPosts = posts.length > 0
 
   return (

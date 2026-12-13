@@ -1,0 +1,11 @@
+.git
+.github
+.next
+node_modules
+.env*
+migration
+media
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+Caddyfile
