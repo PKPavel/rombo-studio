@@ -13,7 +13,13 @@ function asMedia(value: number | Media | null | undefined): Media | null {
 function mediaUrl(value: number | Media | null | undefined, size?: 'card' | 'hero'): string | null {
   const media = asMedia(value)
   if (!media) return null
-  return (size ? media.sizes?.[size]?.url : null) || media.url || null
+  const url = (size ? media.sizes?.[size]?.url : null) || media.url || null
+  if (!url) return null
+  if (url.startsWith('/api/payload/media/file/')) return url
+  if (url.includes('/api/payload/media/file/')) {
+    try { return new URL(url).pathname } catch { return null }
+  }
+  return url
 }
 
 function projectSummary(project: Project): ProjectSummary {

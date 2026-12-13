@@ -1,3 +1,5 @@
+name: rombo-staging
+
 services:
   db:
     image: postgres:17-alpine
@@ -54,6 +56,8 @@ services:
       S3_IMAGE_HOSTNAME: ${S3_IMAGE_HOSTNAME:-s3.twcstorage.ru}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - ../media:/app/media
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/api/health || exit 1"]
@@ -75,8 +79,12 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-www.rombo.pro}
       CANONICAL_ADDRESS: ${CANONICAL_ADDRESS:-rombo.pro}
+      CADDYFILE: ${CADDYFILE:-Caddyfile}
+    command: ["caddy", "run", "--config", "/etc/caddy/${CADDYFILE:-Caddyfile}", "--adapter", "caddyfile"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.common:/etc/caddy/Caddyfile.common:ro
+      - ./Caddyfile.staging:/etc/caddy/Caddyfile.staging:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [public]
