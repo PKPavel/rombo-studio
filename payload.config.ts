@@ -15,7 +15,7 @@ import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-const siteURL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const siteURL = process.env.PAYLOAD_SERVER_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 const payloadSecret = process.env.PAYLOAD_SECRET
 if (process.env.NODE_ENV === 'production' && !payloadSecret && process.env.PAYLOAD_BUILD !== 'true') {
   throw new Error('PAYLOAD_SECRET is required in production')

@@ -32,6 +32,7 @@ const isLocalSite = ['127.0.0.1', 'localhost'].includes(siteURL.hostname)
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  experimental: { sri: { algorithm: 'sha256' } },
   images: {
     unoptimized: isLocalSite,
     remotePatterns: [
