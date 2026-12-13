@@ -26,6 +26,7 @@ media_backup="$backup_dir/$timestamp-media.tar.gz"
 trap 'rm -f -- "$db_partial" "$media_partial"' EXIT
 
 cd "$project_dir"
+docker compose run --rm --no-deps -T -e MIGRATE_CONFIRM=yes --entrypoint node migrate scripts/download-media-from-s3.mjs
 docker compose exec -T db pg_dump -U rombo -d rombo --format=custom --no-owner --no-acl | gzip > "$db_partial"
 tar -C "$(dirname "$media_dir")" -czf "$media_partial" "$(basename "$media_dir")"
 gzip -t "$db_partial"

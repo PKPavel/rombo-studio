@@ -99,7 +99,7 @@ docker compose up -d app
 
 ## Резервные копии
 
-`scripts/backup.sh` ежедневно сохраняет PostgreSQL и медиа в `/opt/rombo-staging/backups` с правами доступа только для root. Срок хранения — 30 дней; путь и срок можно изменить через переменные из `deploy/rombo-backup.service`.
+`scripts/backup.sh` ежедневно синхронизирует новые файлы из S3 и сохраняет PostgreSQL и медиа в `/opt/rombo-staging/backups` с правами доступа только для root. Срок хранения — 30 дней; путь и срок можно изменить через переменные из `deploy/rombo-backup.service`.
 
 На сервере устанавливаются `deploy/rombo-backup.service` и `deploy/rombo-backup.timer`. Таймер запускается каждый день в 03:17 по Москве:
 
