@@ -89,6 +89,14 @@ npm run build:docker
 
 Перед переключением DNS необходимо: применить миграцию на staging, импортировать контент, проверить страницы и CMS, отправить тестовую заявку с разрешения владельца, проверить backup/restore и внешние сетевые запросы.
 
+Для переноса существующих медиа в публичный бакет `rombo` используются отдельные S3-ключи с доступом «Чтение и запись» только к этому бакету. Скрипт `deploy/configure-secrets.sh` принимает Telegram и S3-ключи со скрытым вводом и не выводит их в журнал. Затем выполняется проверяемая загрузка с SHA-256:
+
+```bash
+bash deploy/configure-secrets.sh
+MIGRATE_CONFIRM=yes docker compose run --rm --no-deps --entrypoint node migrate scripts/upload-media-to-s3.mjs
+docker compose up -d app
+```
+
 ## Резервные копии
 
 `scripts/backup.sh` ежедневно сохраняет PostgreSQL и медиа в `/opt/rombo-staging/backups` с правами доступа только для root. Срок хранения — 30 дней; путь и срок можно изменить через переменные из `deploy/rombo-backup.service`.
