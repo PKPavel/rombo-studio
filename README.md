@@ -88,3 +88,17 @@ npm run build:docker
 `Dockerfile` содержит target `migrator` для миграций и `runner` для standalone-приложения. `docker-compose.yml` поднимает PostgreSQL, миграцию, приложение и Caddy. Секреты передаются только через окружение сервера.
 
 Перед переключением DNS необходимо: применить миграцию на staging, импортировать контент, проверить страницы и CMS, отправить тестовую заявку с разрешения владельца, проверить backup/restore и внешние сетевые запросы.
+
+## Резервные копии
+
+`scripts/backup.sh` ежедневно сохраняет PostgreSQL и медиа в `/opt/rombo-staging/backups` с правами доступа только для root. Срок хранения — 30 дней; путь и срок можно изменить через переменные из `deploy/rombo-backup.service`.
+
+На сервере устанавливаются `deploy/rombo-backup.service` и `deploy/rombo-backup.timer`. Таймер запускается каждый день в 03:17 по Москве:
+
+```bash
+sudo systemctl enable --now rombo-backup.timer
+sudo systemctl start rombo-backup.service
+sudo systemctl status rombo-backup.service
+```
+
+Перед отключением старой инфраструктуры нужно восстановить созданную копию в пустую БД и проверить архив медиа.
