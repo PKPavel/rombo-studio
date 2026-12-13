@@ -1,10 +1,6 @@
 import type { Access } from 'payload'
 
-export const isAdmin: Access = ({ req }) => {
-  const authenticated = Boolean(req.user)
-  req.payload.logger.info({ method: req.method, authenticated }, 'Admin access check')
-  return authenticated
-}
+export const isAdmin: Access = ({ req }) => Boolean(req.user)
 
 export const publishedOrAdmin: Access = ({ req }) => {
   if (req.user) return true
