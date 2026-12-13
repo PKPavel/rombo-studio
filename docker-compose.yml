@@ -27,6 +27,7 @@ services:
     environment:
       DATABASE_URL: postgresql://rombo:${POSTGRES_PASSWORD}@db:5432/rombo
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET}
+      NEXT_TELEMETRY_DISABLED: 1
     networks: [internal]
 
   app:
