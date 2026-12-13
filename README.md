@@ -89,10 +89,10 @@ npm run build:docker
 
 Перед переключением DNS необходимо: применить миграцию на staging, импортировать контент, проверить страницы и CMS, отправить тестовую заявку с разрешения владельца, проверить backup/restore и внешние сетевые запросы.
 
-Для переноса существующих медиа в публичный бакет `rombo` используются отдельные S3-ключи с доступом «Чтение и запись» только к этому бакету. Скрипт `deploy/configure-secrets.sh` принимает Telegram и S3-ключи со скрытым вводом и не выводит их в журнал. Затем выполняется проверяемая загрузка с SHA-256:
+Для переноса существующих медиа в публичный бакет `rombo` используются отдельные S3-ключи с доступом «Чтение и запись» только к этому бакету. Скрипт `deploy/configure-secrets.sh` принимает Telegram и S3-ключи со скрытым вводом и не выводит их в журнал. Флаги `--s3-only` и `--telegram-only` позволяют настраивать сервисы независимо. Затем выполняется проверяемая загрузка с SHA-256:
 
 ```bash
-bash deploy/configure-secrets.sh
+bash deploy/configure-secrets.sh --s3-only
 MIGRATE_CONFIRM=yes docker compose run --rm --no-deps --entrypoint node migrate scripts/upload-media-to-s3.mjs
 docker compose up -d app
 ```
