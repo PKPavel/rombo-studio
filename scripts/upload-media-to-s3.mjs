@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import { loadEnvConfig } from '@next/env'
+import nextEnv from '@next/env'
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+
+const { loadEnvConfig } = nextEnv
 
 if (process.env.MIGRATE_CONFIRM !== 'yes') {
   throw new Error('Set MIGRATE_CONFIRM=yes after checking the S3 bucket and media directory')
