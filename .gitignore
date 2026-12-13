@@ -36,6 +36,7 @@ yarn-error.log*
 /migration/
 /media/
 /backups/
+/deploy/rombo-timeweb-ed25519*
 
 # vercel
 .vercel
