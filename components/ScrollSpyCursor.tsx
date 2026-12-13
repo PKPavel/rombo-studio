@@ -7,11 +7,14 @@ export function CustomCursor() {
   useEffect(() => {
     const el = document.createElement('div')
     el.className = 'cursor'
+    el.style.opacity = '0'
     document.body.appendChild(el)
+    document.documentElement.classList.add('has-custom-cursor')
 
     const move = (e: MouseEvent) => {
       el.style.left = e.clientX + 'px'
       el.style.top = e.clientY + 'px'
+      el.style.opacity = '1'
     }
 
     const onOver = (e: MouseEvent) => {
@@ -29,6 +32,7 @@ export function CustomCursor() {
     return () => {
       document.removeEventListener('mousemove', move)
       document.removeEventListener('mouseover', onOver)
+      document.documentElement.classList.remove('has-custom-cursor')
       el.remove()
     }
   }, [])

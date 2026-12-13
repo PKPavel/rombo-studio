@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Header from '@/components/Header'
+import { CustomCursor } from '@/components/ScrollSpyCursor'
 
 export const metadata: Metadata = {
   title: 'Политика обработки персональных данных — черновик',
@@ -37,6 +38,7 @@ const sections = [
 export default function PrivacyPage() {
   return (
     <>
+      <CustomCursor />
       <Header />
       <main style={{ background: 'var(--bg)', minHeight: '100svh', padding: 'calc(76px + 64px) clamp(20px,5vw,72px) 80px' }}>
         <article style={{ maxWidth: 860, margin: '0 auto', fontFamily: 'var(--sans)', lineHeight: 1.7 }}>

@@ -2318,7 +2318,7 @@ a.contact-info-value:hover { color: var(--accent); }
    ============================================================ */
 
 /* ── Курсор html ── */
-html:not(.studio-page) { cursor: none; }
+html.has-custom-cursor:not(.studio-page) { cursor: none; }
 @media (hover: none), (max-width: 1024px) {
   html, button, a, input, textarea, select { cursor: auto; }
 }
@@ -4504,7 +4504,7 @@ body::before {
 .calc-cta { margin: 0 auto; }
 
 /* ── Доступность: видимый фокус для клавиатурной навигации ── */
-/* Курсор скрыт глобально (cursor: none), поэтому явный фокус-ринг обязателен */
+/* При активном кастомном курсоре явный фокус-ринг обязателен */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
